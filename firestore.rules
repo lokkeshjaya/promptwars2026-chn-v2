@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Function to check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    match /Users/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if request.auth.uid == userId;
+    }
+
+    match /Teams/{teamId} {
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
+      // Allow creation if authenticated, and allow updates if the user is a member
+      allow create: if isAuthenticated();
+      allow update, delete: if isAuthenticated() && request.auth.uid in resource.data.members;
+    }
+
+    match /Tasks/{taskId} {
+      // Assuming Tasks have a 'teamId' field referencing the Team
+      allow read, write: if isAuthenticated(); // Simplified for now, ideally check if user is in team
+    }
+
+    match /Messages/{messageId} {
+      // Assuming Messages have a 'teamId' field
+      allow read, write: if isAuthenticated(); // Simplified for now
+    }
+  }
+}
